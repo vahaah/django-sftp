@@ -5,8 +5,7 @@ from typing import Dict
 from typing import List
 
 import asyncssh
-from django.core.files.storage import get_storage_class as _get_storage_class
-from django.core.files.storage import Storage
+from django.core.files.storage import Storage, storages
 
 from .mixins import UserAccountMixin
 
@@ -59,14 +58,14 @@ class StorageFS(UserAccountMixin, asyncssh.SFTPServer):
         self.apply_patch()
         super().__init__(chan, chroot=self._cwd)
 
-    def get_storage_class(self) -> Storage:
+    def get_storage_class(self) -> type:
         """Get storage class from django settings.
 
         Returns:
-            Storage: Storage class.
+            type: Storage class.
         """
         if self.storage_class is None:
-            return _get_storage_class()
+            return type(storages["default"])
         return self.storage_class
 
     def get_storage(self) -> Storage:
@@ -75,5 +74,6 @@ class StorageFS(UserAccountMixin, asyncssh.SFTPServer):
         Returns:
             Storage: Storage instance.
         """
-        storage_class = self.get_storage_class()
-        return storage_class()
+        if self.storage_class is None:
+            return storages["default"]
+        return self.storage_class()
